@@ -19,7 +19,7 @@
 
 ### Connect to your database:
 
-- docker exec -it agentic-rag-db psql -U postgres -d agentic_rag
+- docker exec -it agentic-rag-db psql -U postgres -d agentic_rag_local
 
 ### Check Collections
 
@@ -33,6 +33,46 @@
   LEFT(document, 100) AS content,
   cmetadata
   FROM langchain_pg_embedding;
+
+---
+
+## Verify the new database
+
+### Connect to the new database:
+
+- docker exec -it agentic-rag-db psql -U postgres -d agentic_rag_local
+
+### Check the tables:
+
+- \dt
+
+### Check the stored records:
+
+- SELECT COUNT(\*) FROM langchain_pg_embedding;
+
+### Check embedding dimensions:
+
+- SELECT
+  vector_dims(embedding) AS dimensions,
+  LEFT(document, 100) AS content
+  FROM langchain_pg_embedding
+  LIMIT 10;
+
+---
+
+## Cleanup
+
+### Delete virtual environment:
+
+- Remove-Item -Recurse -Force .\venv
+
+- python -m pip cache purge
+
+- docker system df
+- docker container prune
+- docker image prune -a
+
+---
 
 ## For creating project structure I use create_project.py file to create automatically
 

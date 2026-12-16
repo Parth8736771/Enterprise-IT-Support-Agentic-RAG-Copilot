@@ -2,8 +2,8 @@ import time
 from pinecone import Pinecone, ServerlessSpec
 from langchain_openai import OpenAIEmbeddings
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_pinecone import PineconeVectorStore
 from langchain_postgres import PGVector
+from langchain_pinecone import PineconeVectorStore
 from langchain_postgres.vectorstores import DistanceStrategy
 from app.core.config import get_settings
 
@@ -16,39 +16,32 @@ EMBEDDING_DIMENSIONS = {
     "text-embedding-3-small": 1536,
     "text-embedding-3-large": 3072,
     "text-embedding-ada-002": 1536,
-    "all-miniLM-L6-v2": 384,
+    "all-minilm-l6-v2": 384,
 }
 
 
 def get_embedding_dimension(model_name: str | None = None) -> int:
-    name = (model_name or settings.embeddings_model or "").strip()
+    name = (model_name or settings.embeddings_model or "").strip().lower()
+
     if not name:
         raise RuntimeError("Embedding model name is not configured.")
 
-    print(f"Using embedding model: {name}")
-    normalized_name = name.lower()
-    if normalized_name in EMBEDDING_DIMENSIONS:
-        return EMBEDDING_DIMENSIONS[normalized_name]
-    if "text-embedding-3-small" in normalized_name:
-        return 1536
-    if "text-embedding-3-large" in normalized_name:
-        return 3072
-    if "text-embedding-ada-002" in normalized_name:
-        return 1536
-    if "all-minilm-l6-v2" in normalized_name:
-        return 384
+    if name not in EMBEDDING_DIMENSIONS:
+        raise ValueError(f"Unsupported embedding model: {name}")
 
-    raise ValueError(f"Unsupported embedding model name: {model_name or settings.embeddings_model} for pinecone. " 
-                     "Add the matching dimension to EMBEDDING_DIMENSIONS.")
-
+    return EMBEDDING_DIMENSIONS[name]
 
 
 def get_embeddings():
     global _embeddings
 
     if _embeddings is None:
+        model_name = settings.embeddings_model
+
+        print(f"Loading embedding model: {model_name}")
+
         _embeddings = HuggingFaceEmbeddings(
-            model_name="sentence-transformers/all-MiniLM-L6-v2",
+            model_name=f"sentence-transformers/{model_name}",
             model_kwargs={"device": "cpu"},
             encode_kwargs={"normalize_embeddings": True}
         )
@@ -120,7 +113,9 @@ def get_pinecone_vectorstore():
     return _vectorstore
 
 
-def get_pgvector_connection_string() -> str:
+
+
+def get_pgvector_connection_string():
     return (
         f"postgresql+psycopg://"
         f"{settings.pgvector_user}:"
@@ -132,28 +127,35 @@ def get_pgvector_connection_string() -> str:
 
 
 def ensure_index():
-    """
-    Initialize PostgreSQL connection and ensure
-    the pgvector extension exists.
-    """
-
-    connection_string = get_pgvector_connection_string()
-    print(f"Connecting to PostgreSQL at {connection_string}...")
-
-    return connection_string
+    return get_pgvector_connection_string()
 
 
 def get_vectorstore():
     global _vectorstore
 
     if _vectorstore is None:
+
+        embeddings = get_embeddings()
+
         desired_dimension = get_embedding_dimension()
 
-        connection_string = ensure_index()
+        # Validate actual embedding dimensions
+        test_embedding = embeddings.embed_query("Test embedding")
+
+        actual_dimension = len(test_embedding)
+
+        if actual_dimension != desired_dimension:
+            raise ValueError(
+                f"Embedding dimension mismatch! "
+                f"Configured: {desired_dimension}, "
+                f"Actual: {actual_dimension}"
+            )
+
+        print(f"Embedding dimensions: {actual_dimension}")
 
         _vectorstore = PGVector(
-            embeddings=get_embeddings(),
-            connection=connection_string,
+            embeddings=embeddings,
+            connection=ensure_index(),
             collection_name=settings.pgvector_collection,
             embedding_length=desired_dimension,
             distance_strategy=DistanceStrategy.COSINE,
@@ -161,15 +163,16 @@ def get_vectorstore():
             use_jsonb=True,
         )
 
+        print("Connected to PostgreSQL PGVector successfully!")
+
     return _vectorstore
 
 
-
 def get_retriever():
-    vectorstore = get_vectorstore()
-    return vectorstore.as_retriever(search_kwargs={"k": settings.top_k})
+    return get_vectorstore().as_retriever(
+        search_kwargs={"k": settings.top_k}
+    )
 
 
 def add_documents(chunks):
-    vectorstore = get_vectorstore()
-    return vectorstore.add_documents(chunks)
+    return get_vectorstore().add_documents(chunks)
