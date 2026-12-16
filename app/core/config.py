@@ -15,7 +15,15 @@ class Settings(BaseSettings):
     pinecone_api_key: str = ""
     pinecone_index_name: str = ""
     pinecone_namespace: str = ""
-    embeddings_model: str = "text-embedding-3-small"
+
+    pgvector_host: str = "localhost"
+    pgvector_port: int = 5432
+    pgvector_database: str = "agentic_rag"
+    pgvector_user: str = "postgres"
+    pgvector_password: str = "Kanha123"
+    pgvector_collection: str = "agentic_rag_documents"
+
+    embeddings_model: str = "all-MiniLM-L6-v2"
     openai_model: str = "gpt-4o-mini"
     # groq_model: str = "openai/gpt-oss-20b"
     top_k: int = 4

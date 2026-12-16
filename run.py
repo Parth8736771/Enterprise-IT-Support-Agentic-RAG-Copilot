@@ -1,19 +1,17 @@
 from app.core.config import get_settings
+from pathlib import Path
+from app.services.ingestion import load_file, chunk_documents
+from app.rag.vectorstore import add_documents
 
-settings = get_settings()
+docs = load_file(Path("data/sample_kb/company_it_handbook.md"))
 
-print(f"App Name: {settings.app_name}")
-print(f"App Environment: {settings.app_env}")
-print(f"OpenAI API Key: {settings.openai_api_key}")
-print(f"Tavily API Key: {settings.tavily_api_key}")
-print(f"Pinecone API Key: {settings.pinecone_api_key}")
-print(f"Pinecone Index Name: {settings.pinecone_index_name}")
-print(f"Pinecone Namespace: {settings.pinecone_namespace}")
-print(f"Embeddings Model: {settings.embeddings_model}")
-print(f"OpenAI Model: {settings.openai_model}")
-print(f"Top K: {settings.top_k}")
-print(f"Max Retries: {settings.max_retries}")
-print(f"Admin API Key: {settings.admin_api_key}")
-print(f"Audit DB Path: {settings.audit_db_path}")
-print(f"Uploads Directory: {settings.uploads_dir}")
-print(f"Sample Knowledge Base Directory: {settings.sample_kb_dir}")
+# print(docs)
+chunked_docs = chunk_documents(docs)
+
+print(f"Loaded {len(docs)} documents and chunked into {len(chunked_docs)} chunks.")
+
+print("Adding.. Documents to the vector store.")
+
+add_documents(chunked_docs)
+
+print("Added Documents to the vector store.")

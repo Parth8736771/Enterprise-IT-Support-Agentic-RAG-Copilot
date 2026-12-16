@@ -4,9 +4,37 @@
   or
 - C:\Users\parth\AppData\Local\Programs\Python\Python311\python.exe -m venv C:\Users\parth\OneDrive\Desktop\Projects\AI\Enterprise-IT-Support-Agentic-RAG-Copilot\venv
 
-- docker compose up -d -- In vs code terminal inside Enterprise... folder same as above
+## In vs code terminal inside Enterprise... folder same as above
 
-### For creating project structure I use create_project.py file to create automatically
+- docker compose up -d
+
+## Connect to your PostgreSQL container:
+
+- docker exec -it agentic-rag-db psql -U postgres -d agentic_rag
+
+- CREATE EXTENSION IF NOT EXISTS vector;
+- SELECT extname FROM pg_extension WHERE extname = 'vector';
+
+## Verify records inside PostgreSQL
+
+### Connect to your database:
+
+- docker exec -it agentic-rag-db psql -U postgres -d agentic_rag
+
+### Check Collections
+
+- SELECT \* FROM langchain_pg_collection;
+
+### Check Stored Document
+
+- SELECT
+  id,
+  collection_id,
+  LEFT(document, 100) AS content,
+  cmetadata
+  FROM langchain_pg_embedding;
+
+## For creating project structure I use create_project.py file to create automatically
 
 -- for executing this file
 -- use command below in terminal
