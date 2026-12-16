@@ -6,6 +6,13 @@
 
 - docker compose up -d -- In vs code terminal inside Enterprise... folder same as above
 
+### For creating project structure I use create_project.py file to create automatically
+
+-- for executing this file
+-- use command below in terminal
+
+- python create_project.py
+
 ---
 
 # Enterprise IT Support Agentic RAG Copilot
